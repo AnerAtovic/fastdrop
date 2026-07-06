@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FastDrop</title>
+<meta name="description" content="Instantly share files and live text between devices on your Wi-Fi. No accounts, no cloud.">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="apple-touch-icon" href="/logo.svg">
+<style>
+  :root {
+    --bg: #f6f5f2;
+    --surface: #ffffff;
+    --surface-2: #efede8;
+    --text: #3d3a34;
+    --text-dim: #8a857c;
+    --accent: #7c9a8e;
+    --accent-soft: #dde8e3;
+    --border: #e5e2db;
+    --danger: #c47f7f;
+    --shadow: 0 1px 3px rgba(60,55,45,.06), 0 8px 24px rgba(60,55,45,.05);
+    --radius: 16px;
+  }
+  [data-theme="dark"] {
+    --bg: #211f1c;
+    --surface: #2a2825;
+    --surface-2: #33302c;
+    --text: #e8e5df;
+    --text-dim: #928d84;
+    --accent: #8fb3a5;
+    --accent-soft: #38443f;
+    --border: #3a3733;
+    --danger: #d19393;
+    --shadow: 0 1px 3px rgba(0,0,0,.25), 0 8px 24px rgba(0,0,0,.2);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html { color-scheme: light; }
+  [data-theme="dark"] { color-scheme: dark; }
+  body {
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; padding: 20px;
+    transition: background .3s, color .3s;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+
+  header { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 0; }
+  h1 { font-size: 1.25rem; font-weight: 600; letter-spacing: -.02em; }
+  .header-right { display: flex; align-items: center; gap: 10px; }
+  .status { display: flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--text-dim); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); transition: background .3s; }
+  .dot.on { background: var(--accent); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 18px; transition: background .3s, border-color .3s;
+  }
+  .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .card-title { font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--text-dim); }
+
+  button {
+    font: inherit; cursor: pointer; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text);
+    border-radius: 10px; padding: 7px 14px; font-size: .85rem;
+    transition: background .15s, transform .05s;
+  }
+  button:hover { background: var(--accent-soft); }
+  button:active { transform: scale(.97); }
+  button.icon { padding: 7px 10px; line-height: 1; }
+
+  /* text sync */
+  textarea {
+    width: 100%; min-height: 140px; resize: vertical;
+    font: inherit; font-size: .95rem; line-height: 1.5;
+    background: var(--surface-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; outline: none;
+    transition: border-color .15s, background .3s;
+  }
+  textarea:focus { border-color: var(--accent); }
+  .copy-btn.copied { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+  /* dropzone */
+  .drop {
+    border: 2px dashed var(--border); border-radius: 12px;
+    padding: 32px 16px; text-align: center; color: var(--text-dim);
+    font-size: .9rem; cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+  .drop .big { font-size: 1.6rem; display: block; margin-bottom: 6px; }
+
+  progress { width: 100%; height: 6px; margin-top: 12px; border-radius: 3px; accent-color: var(--accent); display: none; }
+  progress.active { display: block; }
+
+  /* file list */
+  ul { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  li {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px 14px;
+  }
+  .fname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
+  .fsize { font-size: .75rem; color: var(--text-dim); flex-shrink: 0; }
+  a.dl { text-decoration: none; }
+  .del { color: var(--danger); border: none; background: none; padding: 4px 6px; font-size: 1rem; }
+  .del:hover { background: none; opacity: .7; }
+  .empty { text-align: center; color: var(--text-dim); font-size: .85rem; padding: 8px 0 2px; }
+
+  footer { text-align: center; font-size: .75rem; color: var(--text-dim); padding-bottom: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><img src="/logo.svg" alt="" style="width:26px;height:26px;vertical-align:-4px;border-radius:7px;margin-right:2px"> FastDrop</h1>
+    <div class="header-right">
+      <span class="status"><span class="dot" id="dot"></span><span id="peers">connecting…</span></span>
+      <button class="icon" id="themeBtn" title="Toggle theme">🌙</button>
+    </div>
+  </header>
+
+  <div class="card">
+    <div class="card-head">
+      <span class="card-title">Live text</span>
+      <button class="copy-btn" id="copyBtn">Copy</button>
+    </div>
+    <textarea id="text" placeholder="Type here — it appears instantly on every connected device…"></textarea>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <span class="card-title">Files</span>
+    </div>
+    <div class="drop" id="drop">
+      <span class="big">⬆️</span>
+      Drag &amp; drop files here, or tap to choose
+      <input type="file" id="fileInput" multiple hidden>
+    </div>
+    <progress id="prog" max="100" value="0"></progress>
+    <ul id="fileList"></ul>
+    <div class="empty" id="empty">No files shared yet</div>
+  </div>
+
+  <footer>Everything is cleared when the server restarts</footer>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const textEl = $('text'), dot = $('dot'), peersEl = $('peers'),
+        drop = $('drop'), fileInput = $('fileInput'), list = $('fileList'),
+        empty = $('empty'), prog = $('prog'), copyBtn = $('copyBtn'), themeBtn = $('themeBtn');
+
+  /* ---------- theme ---------- */
+  const applyTheme = t => {
+    document.documentElement.dataset.theme = t;
+    themeBtn.textContent = t === 'dark' ? '☀️' : '🌙';
+  };
+  let theme = localStorage.getItem('theme') ||
+    (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  applyTheme(theme);
+  themeBtn.onclick = () => {
+    theme = theme === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('theme', theme);
+    applyTheme(theme);
+  };
+
+  /* ---------- live connection (SSE) ---------- */
+  const sid = crypto.randomUUID ? crypto.randomUUID() : String(Math.random());
+  let applying = false;
+  const es = new EventSource('/api/events');
+  es.onopen = () => dot.classList.add('on');
+  es.onerror = () => { dot.classList.remove('on'); peersEl.textContent = 'reconnecting…'; };
+  es.onmessage = e => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === 'init') { setText(msg.text); renderFiles(msg.files); setPeers(msg.peers); }
+    else if (msg.type === 'text') { if (msg.sender !== sid) setText(msg.text); }
+    else if (msg.type === 'files') renderFiles(msg.files);
+    else if (msg.type === 'peers') setPeers(msg.peers);
+  };
+
+  const setPeers = n => peersEl.textContent = n + (n === 1 ? ' device' : ' devices');
+
+  function setText(t) {
+    if (textEl.value === t) return;
+    applying = true;
+    const { selectionStart: s, selectionEnd: e } = textEl;
+    textEl.value = t;
+    if (document.activeElement === textEl) textEl.setSelectionRange(s, e);
+    applying = false;
+  }
+
+  let sendTimer = null;
+  textEl.addEventListener('input', () => {
+    if (applying) return;
+    clearTimeout(sendTimer);
+    sendTimer = setTimeout(() => {
+      fetch('/api/text?sid=' + sid, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: textEl.value })
+      });
+    }, 60);
+  });
+
+  /* ---------- copy ---------- */
+  copyBtn.onclick = async () => {
+    try { await navigator.clipboard.writeText(textEl.value); }
+    catch { textEl.select(); document.execCommand('copy'); }
+    copyBtn.textContent = 'Copied ✓';
+    copyBtn.classList.add('copied');
+    setTimeout(() => { copyBtn.textContent = 'Copy'; copyBtn.classList.remove('copied'); }, 1500);
+  };
+
+  /* ---------- files ---------- */
+  const fmtSize = b => b < 1024 ? b + ' B'
+    : b < 1048576 ? (b / 1024).toFixed(1) + ' KB'
+    : b < 1073741824 ? (b / 1048576).toFixed(1) + ' MB'
+    : (b / 1073741824).toFixed(2) + ' GB';
+
+  function renderFiles(files) {
+    list.innerHTML = '';
+    empty.style.display = files.length ? 'none' : 'block';
+    for (const f of files) {
+      const li = document.createElement('li');
+      const name = document.createElement('span');
+      name.className = 'fname'; name.textContent = f.name; name.title = f.name;
+      const size = document.createElement('span');
+      size.className = 'fsize'; size.textContent = fmtSize(f.size);
+      const a = document.createElement('a');
+      a.className = 'dl'; a.href = '/api/download/' + f.id; a.download = f.name;
+      const dlBtn = document.createElement('button');
+      dlBtn.className = 'icon'; dlBtn.textContent = '⬇'; dlBtn.title = 'Download';
+      a.appendChild(dlBtn);
+      const del = document.createElement('button');
+      del.className = 'del'; del.textContent = '✕'; del.title = 'Delete';
+      del.onclick = () => fetch('/api/files/' + f.id, { method: 'DELETE' });
+      li.append(name, size, a, del);
+      list.appendChild(li);
+    }
+  }
+
+  function uploadFiles(fileArr) {
+    if (!fileArr.length) return;
+    const total = fileArr.reduce((s, f) => s + f.size, 0) || 1;
+    let doneBytes = 0, remaining = fileArr.length;
+    prog.classList.add('active'); prog.value = 0;
+    for (const f of fileArr) {
+      const xhr = new XMLHttpRequest();
+      xhr.open('PUT', '/api/upload?name=' + encodeURIComponent(f.name));
+      let last = 0;
+      xhr.upload.onprogress = e => {
+        doneBytes += e.loaded - last; last = e.loaded;
+        prog.value = doneBytes / total * 100;
+      };
+      xhr.onloadend = () => {
+        if (--remaining === 0) setTimeout(() => prog.classList.remove('active'), 400);
+      };
+      xhr.send(f);
+    }
+  }
+
+  drop.onclick = () => fileInput.click();
+  fileInput.onchange = () => { uploadFiles([...fileInput.files]); fileInput.value = ''; };
+
+  ['dragenter', 'dragover'].forEach(ev =>
+    drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev =>
+    drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => uploadFiles([...e.dataTransfer.files]));
+
+  // allow dropping anywhere on the page
+  document.addEventListener('dragover', e => e.preventDefault());
+  document.addEventListener('drop', e => { e.preventDefault(); uploadFiles([...e.dataTransfer.files]); });
+})();
+</script>
+</body>
+</html>

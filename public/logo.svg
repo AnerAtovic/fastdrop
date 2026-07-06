@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#9fc2b3"/>
+      <stop offset="55%" stop-color="#7c9a8e"/>
+      <stop offset="100%" stop-color="#5f8577"/>
+    </linearGradient>
+    <linearGradient id="bolt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6b9284"/>
+      <stop offset="100%" stop-color="#4d6e62"/>
+    </linearGradient>
+  </defs>
+
+  <!-- app-icon tile -->
+  <rect x="32" y="32" width="448" height="448" rx="112" fill="url(#bg)"/>
+
+  <!-- soft inner glow -->
+  <circle cx="256" cy="300" r="150" fill="#ffffff" opacity="0.10"/>
+
+  <!-- droplet -->
+  <path d="M256 88
+           C 256 88, 132 244, 132 324
+           a 124 124 0 0 0 248 0
+           C 380 244, 256 88, 256 88 Z"
+        fill="#ffffff" opacity="0.96"/>
+
+  <!-- lightning bolt cut into the droplet -->
+  <path d="M288 196 L206 330 h54 l-22 116 L332 292 h-58 l14 -96 Z"
+        fill="url(#bolt)"/>
+</svg>
