@@ -1,0 +1,9 @@
+{
+  "name": "fastdrop",
+  "version": "1.0.0",
+  "description": "Instantly share files and live text between devices on your Wi-Fi. No accounts, no cloud — everything stays on your network and vanishes on restart.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
